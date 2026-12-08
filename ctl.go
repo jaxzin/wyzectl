@@ -72,12 +72,18 @@ func (c *Ctl) Do(cam, mode string) Result {
 		}
 		return true
 	}
-	if attempt(c.load(key), "cache", 10*time.Second) {
+	// known is the port to try again at the end: the cached one, else the
+	// one the lookup gave.
+	known, knownVia := c.load(key), "cache"
+	if attempt(known, "cache", 10*time.Second) {
 		return r
 	}
 	if p, err := c.lookupPort(u); err == nil {
 		if attempt(p, "lookup", 15*time.Second) {
 			return r
+		}
+		if known <= 0 {
+			known, knownVia = p, "lookup"
 		}
 	} else {
 		lastErr = err
@@ -88,6 +94,18 @@ func (c *Ctl) Do(cam, mode string) Result {
 		}
 	} else {
 		lastErr = err
+	}
+	// A camera that has had about five sessions in quick succession answers
+	// no discovery, on any port, until the old sessions time out (issue #1).
+	// The sweep takes long enough for that, so the known port gets one more
+	// try. The error reported is still the sweep's if this fails too.
+	if known > 0 {
+		sweepErr := lastErr
+		delete(tried, known)
+		if attempt(known, knownVia, 10*time.Second) {
+			return r
+		}
+		lastErr = sweepErr
 	}
 	r.Error, r.code = "unreachable: "+scrub(lastErr), exitFailed
 	return r

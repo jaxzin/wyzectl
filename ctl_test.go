@@ -75,11 +75,13 @@ func TestLookupDownFallsToSweep(t *testing.T) {
 	}
 }
 
-func TestSamePortNotTriedTwice(t *testing.T) {
+// The lookup and the sweep giving the cached port again do not cause more
+// tries; the one extra try comes at the end.
+func TestSamePortTriedOnlyOnceMoreAtTheEnd(t *testing.T) {
 	c, log := fakeCtl(t, 1, 60437, 60437) // camera never answers
 	c.save("garden cam", 60437)
 	r := c.Do("Garden Cam", "on")
-	if r.code != exitFailed || fmt.Sprint(*log) != "[try 60437 lookup sweep]" {
+	if r.code != exitFailed || fmt.Sprint(*log) != "[try 60437 lookup sweep try 60437]" {
 		t.Fatalf("%+v %v", r, *log)
 	}
 }
@@ -94,5 +96,60 @@ func TestUnsupportedAndWorst(t *testing.T) {
 	if worst([]Result{ok, duo}) != exitUnsupported || worst([]Result{duo, {code: exitFailed}, ok}) != exitFailed ||
 		worst([]Result{ok}) != exitOK {
 		t.Fatal("worst")
+	}
+}
+
+// A camera with no free session ignores discovery on every port for a while
+// (issue #1): the cached port fails, the sweep finds nothing, and the cached
+// port works again afterwards.
+func TestKnownPortIsTriedAgainAfterTheSweep(t *testing.T) {
+	c, log := fakeCtl(t, 60437, 60437, 0)
+	c.save("garden cam", 60437)
+	real, deaf := c.tryPort, true
+	c.tryPort = func(u *url.URL, port int, mode string, wait time.Duration) (string, error) {
+		if deaf {
+			*log = append(*log, fmt.Sprint("deaf ", port))
+			return "", errors.New("no answer")
+		}
+		return real(u, port, mode, wait)
+	}
+	sweep := c.sweepPort
+	c.sweepPort = func(u *url.URL) (int, error) {
+		deaf = false // the sweep takes about 50 s; the camera answers again by then
+		_, _ = sweep(u)
+		return 0, errors.New("sweep: no port answered in 32768-60999")
+	}
+	r := c.Do("Garden Cam", "on")
+	if r.Via != "cache" || r.Port != 60437 || r.Mode != "on" || r.code != exitOK ||
+		fmt.Sprint(*log) != "[deaf 60437 lookup sweep try 60437]" {
+		t.Fatalf("%+v %v", r, *log)
+	}
+}
+
+func TestOfflineCameraReportsTheSweepErrorAfterTheLastTry(t *testing.T) {
+	c, log := fakeCtl(t, 1, 0, 0) // nothing answers on the ports tried
+	c.save("garden cam", 60437)
+	c.sweepPort = func(*url.URL) (int, error) {
+		return 0, errors.New("sweep: no port answered in 32768-60999")
+	}
+	r := c.Do("Garden Cam", "")
+	if r.code != exitFailed || r.Error != "unreachable: sweep: no port answered in 32768-60999" ||
+		fmt.Sprint(*log) != "[try 60437 lookup try 60437]" {
+		t.Fatalf("%+v %v", r, *log)
+	}
+}
+
+func TestLookupPortIsTriedAgainWhenNothingIsCached(t *testing.T) {
+	c, log := fakeCtl(t, 41000, 41000, 0)
+	real, calls := c.tryPort, 0
+	c.tryPort = func(u *url.URL, port int, mode string, wait time.Duration) (string, error) {
+		if calls++; calls == 1 {
+			return "", errors.New("no answer")
+		}
+		return real(u, port, mode, wait)
+	}
+	r := c.Do("Garden Cam", "")
+	if r.Via != "lookup" || r.Port != 41000 || c.load("garden cam") != 41000 {
+		t.Fatalf("%+v %v", r, *log)
 	}
 }
