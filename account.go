@@ -138,10 +138,12 @@ func tutkURL(c *wyze.Camera) (*url.URL, error) {
 }
 
 // errNotListed is the answer for a name that is not in the account's TUTK
-// camera list. The cloud leaves out cameras without a LAN address, so this
-// covers both a two-lens camera the control socket does not list and a name
-// that is no camera at all.
-var errNotListed = fmt.Errorf("%w: not a TUTK camera on the account", errUnsupported)
+// camera list, and so is in neither list wyzectl knows (a two-lens camera
+// the control socket lists never gets here). It is a failure (exit 1), not
+// "unsupported", so a mistyped name does not look like an unsupported model.
+// The cloud leaves out cameras without a LAN address, so this also covers a
+// two-lens camera the control socket does not list.
+var errNotListed = errors.New("unreachable: no camera with that name")
 
 // accountURL returns the TUTK address of the camera called name, reading the
 // account's camera list through list.

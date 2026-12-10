@@ -329,7 +329,7 @@ func TestListNotOK(t *testing.T) {
 // TUTK results print in their fixed JSON and text formats.
 func TestTUTKOutputUnchanged(t *testing.T) {
 	ok := Result{Cam: "Garden Cam", Mode: "auto", Port: 60437, Via: "cache"}
-	bad := Result{Cam: "Porch Cam", Error: errNotListed.Error(), code: exitUnsupported}
+	bad := Result{Cam: "Porch Cam", Error: errNotListed.Error(), code: exitFailed}
 	var buf bytes.Buffer
 	for _, r := range []Result{ok, bad} {
 		b, _ := json.Marshal(r)
@@ -337,8 +337,8 @@ func TestTUTKOutputUnchanged(t *testing.T) {
 	}
 	want := `{"cam":"Garden Cam","mode":"auto","port":60437,"via":"cache"}
 Garden Cam: auto (port 60437 via cache)
-{"cam":"Porch Cam","error":"unsupported: not a TUTK camera on the account"}
-Porch Cam: unsupported: not a TUTK camera on the account
+{"cam":"Porch Cam","error":"unreachable: no camera with that name"}
+Porch Cam: unreachable: no camera with that name
 `
 	if buf.String() != want {
 		t.Fatalf("got\n%s\nwant\n%s", buf.String(), want)

@@ -50,7 +50,7 @@ func (c *Ctl) Do(cam, mode string) Result {
 		return r
 	}
 	if err != nil {
-		r.Error, r.code = scrub(err), exitFailed
+		r.Error, r.code, r.notListed = scrub(err), exitFailed, errors.Is(err, errNotListed)
 		return r
 	}
 	key := strings.ToLower(cam)

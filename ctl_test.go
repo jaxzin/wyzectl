@@ -86,10 +86,15 @@ func TestSamePortTriedOnlyOnceMoreAtTheEnd(t *testing.T) {
 	}
 }
 
-func TestUnsupportedAndWorst(t *testing.T) {
+func TestUnknownNameUnsupportedAndWorst(t *testing.T) {
 	c, _ := fakeCtl(t, 60437, 60437, 60437)
-	duo := c.Do("Shed Duo", "auto")
-	if duo.code != exitUnsupported {
+	unknown := c.Do("Shed Duo", "auto")
+	if unknown.code != exitFailed || !unknown.notListed || unknown.Error != "unreachable: no camera with that name" {
+		t.Fatalf("%+v", unknown)
+	}
+	c.urlFor = func(string) (*url.URL, error) { return nil, fmt.Errorf("%w: no DTLS (WYZEC1-JZ)", errUnsupported) }
+	duo := c.Do("Old Cam", "auto")
+	if duo.code != exitUnsupported || duo.notListed || duo.Error != "unsupported: no DTLS (WYZEC1-JZ)" {
 		t.Fatalf("%+v", duo)
 	}
 	ok := Result{code: exitOK}

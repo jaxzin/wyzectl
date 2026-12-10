@@ -211,17 +211,18 @@ func TestListFetchedOnceForSeveralCameras(t *testing.T) {
 	}
 }
 
-// A named camera that is neither in the account list nor on the socket is
-// unsupported (exit 3); with the socket down it is unreachable (exit 1). The
-// account list cannot tell a two-lens camera from a name that is no camera.
+// A named camera that is neither in the account list nor on the socket is a
+// failure (exit 1), with or without the socket. With the socket down the
+// message names the socket, because the account list cannot tell a two-lens
+// camera from a name that is no camera.
 func TestRunUnknownCamera(t *testing.T) {
 	list := (&fakeList{cams: []*wyze.Camera{tutkCam("HL_CAM4", "Garden Cam")}}).list
 	code, out, _ := runArgs(t, liveCtl(t, list), noDuos(t).client(), list, "nv get |Roof Duo|")
-	if code != exitUnsupported || out != "Roof Duo: unsupported: not a TUTK camera on the account\n" {
+	if code != exitFailed || out != "Roof Duo: unreachable: no camera with that name\n" {
 		t.Fatalf("code %d out %q", code, out)
 	}
 	code, out, _ = runArgs(t, liveCtl(t, list), absentClient(t), list, "nv get |Roof Duo|")
-	if code != exitFailed || out != "Roof Duo: unreachable: gwell control socket (unsupported: not a TUTK camera on the account)\n" {
+	if code != exitFailed || out != "Roof Duo: unreachable: gwell control socket (no camera with that name on the account)\n" {
 		t.Fatalf("code %d out %q", code, out)
 	}
 }
