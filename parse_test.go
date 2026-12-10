@@ -314,23 +314,23 @@ func TestRunSocketAbsentWithLensIsUnreachable(t *testing.T) {
 }
 
 // Socket absent, lens both: every camera goes to TUTK. The account list
-// leaves the Duo out, as the Wyze cloud does, and its "unsupported" becomes an
+// leaves the Duo out, as the Wyze cloud does, and the answer names the
 // unreachable socket, exit 1.
-func TestRunSocketAbsentRewritesUnsupported(t *testing.T) {
+func TestRunSocketAbsentNamesTheSocket(t *testing.T) {
 	list := (&fakeList{cams: []*wyze.Camera{tutkCam("HL_CAM4", "Garden Cam")}}).list
 	code, out, _ := runArgs(t, liveCtl(t, list), absentClient(t), list, "--json nv get |Shed Duo|")
-	want := `{"cam":"Shed Duo","error":"unreachable: gwell control socket (unsupported: not a TUTK camera on the account)"}` + "\n"
+	want := `{"cam":"Shed Duo","error":"unreachable: gwell control socket (no camera with that name on the account)"}` + "\n"
 	if code != exitFailed || out != want {
 		t.Fatalf("code %d out %q", code, out)
 	}
 }
 
 // Socket up but the camera is not listed, and the account list does not hold
-// it either: exit 3.
-func TestRunUnlistedUnsupportedStaysExit3(t *testing.T) {
+// it either: a name that is no camera, exit 1.
+func TestRunUnknownNameIsExit1(t *testing.T) {
 	list := (&fakeList{cams: []*wyze.Camera{tutkCam("HL_CAM4", "Garden Cam")}}).list
 	code, out, _ := runArgs(t, liveCtl(t, list), noDuos(t).client(), list, "nv get |Shed Duo|")
-	if code != exitUnsupported || out != "Shed Duo: unsupported: not a TUTK camera on the account\n" {
+	if code != exitFailed || out != "Shed Duo: unreachable: no camera with that name\n" {
 		t.Fatalf("code %d out %q", code, out)
 	}
 }

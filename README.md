@@ -15,8 +15,10 @@ cloud client and the TUTK camera protocol.
 Only these two models are tested. `--all` picks `HL_CAM4` cameras from the
 account and two-lens cameras from the control socket. A camera named on the
 command line is tried over TUTK whatever its model, as long as the Wyze cloud
-lists it with a LAN address and its firmware uses DTLS; otherwise wyzectl
-reports it as unsupported (exit 3).
+lists it with a TUTK address and its firmware uses DTLS; if not, wyzectl
+reports it as unsupported (exit 3). A name that is neither on the account nor
+listed by the control socket is reported as `unreachable: no camera with that
+name` (exit 1).
 
 ## Requirements
 
@@ -108,9 +110,9 @@ wyzectl --state /path/to/state nv set --all --match '*cam' auto
 | Code | Meaning                                                              |
 |------|----------------------------------------------------------------------|
 | 0    | Every camera answered.                                               |
-| 1    | A camera was unreachable or refused, or the camera list or saved login could not be read. |
+| 1    | A camera was unreachable or refused, a name is neither on the account nor listed by the control socket, or the camera list or saved login could not be read. |
 | 2    | Usage error, or `--all` selected no camera, or `--lens pan` or `--lens fixed` with a single-lens camera. |
-| 3    | A camera is unsupported: neither a TUTK camera on the account nor listed by the control socket. |
+| 3    | A camera is unsupported: it is on the account, but has no TUTK address or its firmware does not use DTLS. |
 
 With several cameras the worst result wins: 1 if any failed, else 3 if any
 was unsupported, else 0. On exit 2, and when the camera list cannot be read

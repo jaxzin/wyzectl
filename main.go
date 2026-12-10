@@ -50,9 +50,9 @@
 //	{"cam":"Roof Duo","mode":"mixed","via":"gwell","pan":"auto","fixed":"on"}
 //	{"cam":"Roof Duo","mode":"auto","via":"gwell","pan":"auto","fixed":"auto","error":"unconfirmed: value-not-seen","accepted":"yes"}
 //
-// Exit: 0 ok, 1 unreachable or refused, 2 usage, 3 unsupported camera (one
-// that is neither a TUTK camera on the account nor listed by the control
-// socket). With several cameras: 1 if any failed, else 3 if any was
+// Exit: 0 ok, 1 unreachable or refused, or a name that is neither on the
+// account nor listed by the control socket, 2 usage, 3 unsupported camera
+// (on the account, but without a TUTK address or DTLS). With several cameras: 1 if any failed, else 3 if any was
 // unsupported, else 0. An empty selection exits 2; an unreadable camera list
 // with --all exits 1. In both cases no camera is touched.
 //
@@ -103,6 +103,8 @@ type Result struct {
 	Error    string `json:"error,omitempty"`
 	Accepted string `json:"accepted,omitempty"`
 	code     int
+	// notListed marks a name that is in neither camera list (errNotListed).
+	notListed bool
 }
 
 func (r Result) Text() string {
@@ -405,10 +407,14 @@ func run(cmd command, ctl tutk, gw *gwellClient, list lister, out, errw io.Write
 	}
 	wg.Wait()
 	if listErr != nil {
-		// Without the socket a Duo looks like an unsupported TUTK camera; it is
-		// really an unreachable gwell-proxy.
+		// Without the socket a Duo looks like a name that is no camera, or
+		// like an unsupported TUTK camera; it may really be an unreachable
+		// gwell-proxy.
 		for i := range rs {
-			if rs[i].code == exitUnsupported {
+			switch {
+			case rs[i].notListed:
+				rs[i].Error = "unreachable: gwell control socket (no camera with that name on the account)"
+			case rs[i].code == exitUnsupported:
 				rs[i].Error = "unreachable: gwell control socket (" + rs[i].Error + ")"
 				rs[i].code = exitFailed
 			}
