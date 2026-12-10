@@ -132,6 +132,10 @@ lists.
   It then finds the camera's TUTK session port in this order: the port cached
   in `DIR/tutkports.json`, the TUTK cloud lookup (about 0.1 s), and a sweep of
   the camera's UDP ports on the LAN (about 50 s). A port that works is cached.
+  If all three fail, the cached port (or, with none cached, the port the
+  lookup gave) is tried one more time: a camera that has had about five
+  sessions in quick succession answers nothing for a while, and answers again
+  by the time the sweep is over. Such a run takes about a minute.
 
 wyzectl never prints the access token, a camera's address, UID, MAC or keys.
 

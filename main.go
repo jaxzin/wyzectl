@@ -39,8 +39,9 @@
 // Every other camera is spoken to over TUTK (K10040 get, K10042 set). Its TUTK
 // session port is found in this order: the port cached in DIR/tutkports.json
 // (confirmed by the request itself), the TUTK cloud lookup (~0.1 s), then a LAN
-// port sweep (~50 s). A port that works is cached. All selected cameras are
-// handled at the same time.
+// port sweep (~50 s). A port that works is cached. If all three fail, the
+// cached port (else the looked-up one) is tried once more (ctl.go, issue #1).
+// All selected cameras are handled at the same time.
 //
 // Output: one line per camera in selection order, plain text, or JSON with
 // --json. A camera is shown by the name it was given or selected by:
