@@ -1,5 +1,5 @@
-// wyzectl reads and sets the night vision of Wyze cameras. Its one subcommand
-// so far is nv.
+// wyzectl reads and changes settings on Wyze cameras. Each setting is a
+// command; the first one is nv (night vision).
 //
 //	wyzectl [--json] [--state DIR] nv get <camera>... | --all [--match PATTERN] [--lens pan|fixed|both]
 //	wyzectl [--json] [--state DIR] nv set <camera>... | --all [--match PATTERN] auto|on|off [--lens pan|fixed|both]
